@@ -9,8 +9,15 @@ const label = (s) => STATUS_LABELS[s] ?? s
 
 // One complaint, everything the Handler may see: who filed it, every field,
 // the full timeline including internal notes.
+// React Router reuses this page when only :id changes; the key makes a
+// different complaint start fresh (messages, seq position, forms) instead of
+// mixing with the previous one.
 export default function Complaint() {
   const { id } = useParams()
+  return <ComplaintView key={id} id={id} />
+}
+
+function ComplaintView({ id }) {
   const [data, setData] = useState(null) // { complaint, complainant, assigned_handler, events, allowed_statuses }
   const [loadError, setLoadError] = useState('')
   // Shown after a reload caused by someone else's change (HTTP 409).
@@ -187,7 +194,7 @@ function ChangeStatus({ id, current, allowed, onDone, onConflict }) {
           {allowed.map((s) => <option key={s} value={s}>{label(s)}</option>)}
         </select>
       </div>
-      <TextArea id="status-note" rows={3} maxLength={5000}
+      <TextArea id="status-note" rows={3} limit={5000}
         label={conciliation ? 'Note (required for conciliation)' : 'Note (optional)'}
         hint={conciliation
           ? 'Record that the complainant asked for conciliation. Section 10 allows it only at their request. The complainant will see this note.'
@@ -224,7 +231,7 @@ function AddNote({ id, onAdded }) {
   return (
     <form className={`card ${visible ? '' : 'internal-form'}`} onSubmit={handleSubmit} noValidate>
       <h2>Add a note</h2>
-      <TextArea id="note" rows={3} maxLength={5000}
+      <TextArea id="note" rows={3} limit={5000}
         label={visible ? 'Note (the complainant will see this)' : 'Internal note (only Case Handlers see this)'}
         value={note} onChange={(e) => setNote(e.target.value)} />
       <label className="check">

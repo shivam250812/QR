@@ -56,7 +56,7 @@ export default function Chats() {
       <form className="card" onSubmit={start} noValidate>
         <h2>Start a new conversation</h2>
         <p className="muted small">Each new conversation gets its own new code name.</p>
-        <TextArea id="first" label="Your first message" rows={4} maxLength={4000}
+        <TextArea id="first" label="Your first message" rows={4} limit={4000}
           placeholder="e.g. Something happened at work and I'm not sure what to do."
           value={body} onChange={(e) => setBody(e.target.value)} />
         <ErrorBox error={error} />

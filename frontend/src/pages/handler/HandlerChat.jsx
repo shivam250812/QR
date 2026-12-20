@@ -10,8 +10,15 @@ import { usePolledChat, useStickToBottom } from '../../usePolledChat.js'
 // chat (usePolledChat). Everything shown comes from the Handler endpoints,
 // whose responses have no field for the reporter's identity, and only
 // day-level dates.
+// React Router reuses this page when only :id changes; the key makes a
+// different conversation start fresh (messages, seq position, forms) instead of
+// mixing with the previous one.
 export default function HandlerChat() {
   const { id } = useParams()
+  return <HandlerChatView key={id} id={id} />
+}
+
+function HandlerChatView({ id }) {
   const base = `/handler/conversations/${id}`
   const { conv, setConv, messages, merge, loadError, offline, refresh } = usePolledChat(`${base}/messages`)
   const jumpToBottom = useStickToBottom(messages.length)

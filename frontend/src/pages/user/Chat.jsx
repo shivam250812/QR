@@ -7,12 +7,21 @@ import { AnonymityNotice } from './Chats.jsx'
 
 // The User's side of one conversation. Polling lives in usePolledChat,
 // shared with the Handler chat.
+// React Router reuses this page when only :id changes; the key makes a
+// different conversation start fresh (messages, seq position, forms) instead of
+// mixing with the previous one.
 export default function Chat() {
   const { id } = useParams()
+  return <ChatView key={id} id={id} />
+}
+
+function ChatView({ id }) {
   const location = useLocation()
   // Set when we just created this chat, so the first message shows at once.
+  // Only trusted if it is for this very conversation.
+  const started = location.state?.started
   const { conv, setConv, messages, merge, loadError, offline, refresh } =
-    usePolledChat(`/conversations/${id}/messages`, location.state?.started)
+    usePolledChat(`/conversations/${id}/messages`, started?.conversation?.id === id ? started : undefined)
   const jumpToBottom = useStickToBottom(messages.length)
 
   if (loadError) {

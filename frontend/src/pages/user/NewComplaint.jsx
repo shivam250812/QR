@@ -102,7 +102,7 @@ export default function NewComplaint() {
           ))}
         </fieldset>
 
-        <TextArea id="description" label="Describe what happened" rows={6} maxLength={10000}
+        <TextArea id="description" label="Describe what happened" rows={6} limit={10000}
           hint="In your own words. Include anything you think matters."
           value={form.description} onChange={set('description')} />
 
@@ -114,7 +114,7 @@ export default function NewComplaint() {
             value={form.respondent_role} onChange={set('respondent_role')} />
         </div>
 
-        <TextArea id="witnesses" label="Witnesses (optional)" rows={3} maxLength={2000}
+        <TextArea id="witnesses" label="Witnesses (optional)" rows={3} limit={2000}
           hint="Anyone who saw or heard it, or whom you told."
           value={form.witnesses} onChange={set('witnesses')} />
 

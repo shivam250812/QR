@@ -7,8 +7,15 @@ import {
 import { ErrorBox, TextArea } from '../../components/Form.jsx'
 import StatusBadge from '../../components/StatusBadge.jsx'
 
+// React Router reuses this page when only :id changes; the key makes a
+// different complaint start fresh (messages, seq position, forms) instead of
+// mixing with the previous one.
 export default function ComplaintDetail() {
   const { id } = useParams()
+  return <ComplaintDetailView key={id} id={id} />
+}
+
+function ComplaintDetailView({ id }) {
   const location = useLocation()
   const [data, setData] = useState(null) // { complaint, events, warning? }
   const [loadError, setLoadError] = useState('')
@@ -130,7 +137,7 @@ function AddNote({ id, onAdded }) {
 
   return (
     <form className="card" onSubmit={handleSubmit} noValidate>
-      <TextArea id="note" label="Add a note" rows={3} maxLength={5000}
+      <TextArea id="note" label="Add a note" rows={3} limit={5000}
         hint="Something new to add, or a reply to the Case Handler. They'll see it on the timeline."
         value={note} onChange={(e) => setNote(e.target.value)} />
       <ErrorBox error={error} />
@@ -173,7 +180,7 @@ function Withdraw({ id, onDone }) {
         The Case Handlers will stop working on it. You can't reopen it, but you can raise a new
         complaint later.
       </p>
-      <TextArea id="reason" label="Reason (optional)" rows={2} maxLength={5000}
+      <TextArea id="reason" label="Reason (optional)" rows={2} limit={5000}
         value={reason} onChange={(e) => setReason(e.target.value)} />
       <ErrorBox error={error} />
       <div className="actions">

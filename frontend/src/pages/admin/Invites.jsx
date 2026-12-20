@@ -14,6 +14,9 @@ export default function Invites() {
       .then((d) => {
         setInvites(d.invites)
         setLoadError('')
+        // Close an open QR whose invite stopped working (expired, used up,
+        // or revoked by another Admin) since it was opened.
+        setShown((cur) => (cur && d.invites.find((i) => i.id === cur.id)?.state !== 'active' ? null : cur))
       })
       .catch((err) => setLoadError(err.message))
   }, [])
@@ -37,7 +40,12 @@ export default function Invites() {
       {invites?.length === 0 && <p className="muted">No invites yet.</p>}
       <ul className="list">
         {invites?.map((inv) => (
-          <InviteRow key={inv.id} invite={inv} onShow={() => setShown(inv)} onChanged={load} />
+          <InviteRow key={inv.id} invite={inv} onShow={() => setShown(inv)}
+            onRevoked={() => {
+              // Never leave a dead QR on screen with a Print button.
+              if (shown?.id === inv.id) setShown(null)
+              load()
+            }} />
         ))}
       </ul>
     </>
@@ -92,7 +100,7 @@ function NewInvite({ onCreated }) {
 
 const stateLabel = { active: 'Active', expired: 'Expired', used_up: 'Used up', revoked: 'Revoked' }
 
-function InviteRow({ invite, onShow, onChanged }) {
+function InviteRow({ invite, onShow, onRevoked }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -102,7 +110,7 @@ function InviteRow({ invite, onShow, onChanged }) {
     setBusy(true)
     try {
       await api(`/admin/invites/${invite.id}/revoke`, { method: 'POST' })
-      onChanged()
+      onRevoked()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -135,8 +143,25 @@ function InviteRow({ invite, onShow, onChanged }) {
   )
 }
 
+// Where a phone should go when it scans the QR. VITE_PUBLIC_URL wins, because
+// the Admin's own address is often localhost, which on a phone means the phone.
+const PUBLIC_URL = (import.meta.env.VITE_PUBLIC_URL || '').trim().replace(/\/+$/, '')
+
+function appBase() {
+  return PUBLIC_URL || window.location.origin
+}
+
 function joinUrl(token) {
-  return `${window.location.origin}/join/${token}`
+  return `${appBase()}/join/${token}`
+}
+
+function isLocalOnly(base) {
+  try {
+    const host = new URL(base).hostname
+    return host === 'localhost' || host === '::1' || host === '[::1]' || host.startsWith('127.') || host.endsWith('.localhost')
+  } catch {
+    return true // unparsable VITE_PUBLIC_URL: treat as not usable
+  }
 }
 
 // The printable poster. Print CSS hides everything else on the page.
@@ -159,6 +184,15 @@ function QrPoster({ invite, onClose }) {
       <p className="print-only">Scan to join and raise a workplace concern safely.</p>
       <QRCodeSVG value={url} size={240} level="M" marginSize={2} className="qr" title="Invite QR code" />
       <p className="url small">{url}</p>
+      {isLocalOnly(appBase()) && (
+        <p className="error no-print" role="alert">
+          This link points to <strong>{new URL(url).host}</strong>, which only works on this
+          computer. A phone that scans it won't reach the app. Set <code>VITE_PUBLIC_URL</code> in
+          {' '}<code>.env</code> to an address phones can open (for a local demo, your computer's
+          network address, and start the frontend with <code>npm run dev -- --host</code>), then
+          reopen this QR.
+        </p>
+      )}
       <div className="actions no-print">
         <button className="btn" onClick={() => window.print()}>Print</button>
         <button className="btn btn-secondary" onClick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
